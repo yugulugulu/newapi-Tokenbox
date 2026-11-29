@@ -155,14 +155,27 @@ export function ApiKeysMutateDrawer({
   })
 
   const models = modelsData?.data || []
+  // Admin-ranked groups come first (smaller priority first); unranked groups
+  // follow in name order.
   const groups = useMemo<ApiKeyGroupOption[]>(
     () =>
-      Object.entries(groupsData?.data || {}).map(([key, info]) => ({
-        value: key,
-        label: key,
-        desc: info.desc || key,
-        ratio: info.ratio,
-      })),
+      Object.entries(groupsData?.data || {})
+        .map(([key, info]) => ({
+          value: key,
+          label: key,
+          desc: info.desc || key,
+          ratio: info.ratio,
+          priority: typeof info.priority === 'number' ? info.priority : null,
+          recommended: info.recommended === true,
+        }))
+        .sort((a, b) => {
+          if (a.priority !== null && b.priority !== null) {
+            return a.priority - b.priority
+          }
+          if (a.priority !== null) return -1
+          if (b.priority !== null) return 1
+          return a.value.localeCompare(b.value)
+        }),
     [groupsData]
   )
   const backendHasAuto = groups.some((g) => g.value === 'auto')

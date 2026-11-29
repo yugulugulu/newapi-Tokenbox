@@ -100,11 +100,6 @@ export function useTopNavLinks(): TopNavLink[] {
     href: 'https://image.tokenbox.you/',
     external: true,
   })
-  links.push({
-    title: t('Card Store'),
-    href: 'https://jjbone.fun/',
-    external: true,
-  })
 
   return links
 }

@@ -307,6 +307,7 @@ export type ModelSettings = {
   TopupGroupRatio: string
   GroupRatio: string
   UserUsableGroups: string
+  UserUsableGroupsMeta: string
   GroupGroupRatio: string
   AutoGroups: string
   MaxTokenAutoGroups: number
@@ -362,6 +363,7 @@ export type BillingSettings = {
   TopupGroupRatio: string
   GroupRatio: string
   UserUsableGroups: string
+  UserUsableGroupsMeta: string
   GroupGroupRatio: string
   AutoGroups: string
   MaxTokenAutoGroups: number

@@ -44,7 +44,6 @@ await i18next.use(initReactI18next).init({
         Docs: '文档',
         About: '关于',
         'Image Studio': '生图工作台',
-        'Card Store': '卡网',
       },
     },
   },
@@ -60,7 +59,7 @@ after(() => {
 })
 
 describe('top navigation links', () => {
-  test('shows the two external links after docs and omits about when enabled', async () => {
+  test('shows the image studio link after docs and omits about when enabled', async () => {
     const queryClient = new QueryClient()
     queryClient.setQueryData(['status'], {
       HeaderNavModules: JSON.stringify({ about: true }),
@@ -96,20 +95,17 @@ describe('top navigation links', () => {
       })
       const links = [...container.querySelectorAll('a')]
       assert.deepEqual(
-        links.slice(-3).map((link) => link.textContent),
-        ['文档', '生图工作台', '卡网']
+        links.slice(-2).map((link) => link.textContent),
+        ['文档', '生图工作台']
       )
       assert.deepEqual(
-        links.slice(-3).map((link) => link.href),
-        [
-          'https://docs.example.com/',
-          'https://image.tokenbox.you/',
-          'https://jjbone.fun/',
-        ]
+        links.slice(-2).map((link) => link.href),
+        ['https://docs.example.com/', 'https://image.tokenbox.you/']
       )
       assert.ok(
-        links.slice(-3).every((link) => link.dataset.external === 'true')
+        links.slice(-2).every((link) => link.dataset.external === 'true')
       )
+      assert.ok(!links.some((link) => link.href === 'https://jjbone.fun/'))
       assert.ok(!links.some((link) => link.textContent === '关于'))
     } finally {
       await act(async () => root.unmount())

@@ -32,16 +32,22 @@ func GetUserGroups(c *gin.Context) {
 	for groupName, _ := range ratio_setting.GetGroupRatioCopy() {
 		// UserUsableGroups contains the groups that the user can use
 		if desc, ok := userUsableGroups[groupName]; ok {
+			meta := setting.GetUserUsableGroupMeta(groupName)
 			usableGroups[groupName] = map[string]interface{}{
-				"ratio": service.GetUserGroupRatio(userGroup, groupName),
-				"desc":  desc,
+				"ratio":       service.GetUserGroupRatio(userGroup, groupName),
+				"desc":        desc,
+				"priority":    meta.Priority,
+				"recommended": meta.Recommended,
 			}
 		}
 	}
 	if _, ok := userUsableGroups["auto"]; ok {
+		meta := setting.GetUserUsableGroupMeta("auto")
 		usableGroups["auto"] = map[string]interface{}{
-			"ratio": "自动",
-			"desc":  setting.GetUsableGroupDescription("auto"),
+			"ratio":       "自动",
+			"desc":        setting.GetUsableGroupDescription("auto"),
+			"priority":    meta.Priority,
+			"recommended": meta.Recommended,
 		}
 	}
 	c.JSON(http.StatusOK, gin.H{

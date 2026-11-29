@@ -734,3 +734,42 @@ For commercial licensing, please contact support@quantumnous.com
     display: none;
   }
 }
+
+/* Gradient ring around recommended groups in the API key group picker. Same
+ * mask technique as .auto-group-flow-border: only a `padding`-wide ring of
+ * the gradient stays visible, hugging the rounded perimeter. The hue drift
+ * is decorative and stops for reduced-motion users. */
+@keyframes recommended-group-ring-shift {
+  to {
+    background-position: 200% 50%;
+  }
+}
+
+.recommended-group-ring {
+  padding: 2px;
+  border-radius: inherit;
+  background: linear-gradient(
+    120deg,
+    #f59e0b,
+    #ec4899,
+    #8b5cf6,
+    #3b82f6,
+    #f59e0b
+  );
+  background-size: 200% 100%;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: recommended-group-ring-shift 4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recommended-group-ring {
+    animation: none;
+  }
+}

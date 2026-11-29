@@ -48,6 +48,30 @@ export type ApiKeyGroupOption = {
   label: string
   desc?: string
   ratio?: number | string
+  priority?: number | null
+  recommended?: boolean
+}
+
+const RECOMMENDED_GROUP_FRAME_CLASS_NAME =
+  'relative overflow-visible border-transparent shadow-[0_0_0_1px_transparent,0_4px_18px_-6px_rgba(236,72,153,0.45)]'
+
+/** Gradient ring drawn around recommended groups. */
+function RecommendedGroupRing() {
+  return (
+    <span
+      aria-hidden='true'
+      className='recommended-group-ring pointer-events-none absolute -inset-px'
+    />
+  )
+}
+
+function RecommendedGroupBadge() {
+  const { t } = useTranslation()
+  return (
+    <span className='shrink-0 rounded-full bg-gradient-to-r from-amber-500 via-pink-500 to-violet-500 px-2 py-0.5 text-[10px] leading-4 font-semibold text-white shadow-sm'>
+      {t('Recommended')}
+    </span>
+  )
 }
 
 type ApiKeyGroupComboboxProps = {
@@ -71,6 +95,8 @@ export function ApiKeyGroupCombobox({
   const shouldReduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const selectedOption = options.find((option) => option.value === value)
   const isAutoSelected = selectedOption?.value === 'auto'
+  const isRecommendedSelected =
+    !isAutoSelected && selectedOption?.recommended === true
 
   const filteredOptions = useMemo(() => {
     const search = searchValue.trim().toLowerCase()
@@ -110,7 +136,8 @@ export function ApiKeyGroupCombobox({
                 cn(
                   AUTO_GROUP_FRAME_CLASS_NAME,
                   'hover:border-primary/55 data-popup-open:border-primary/55 data-popup-open:ring-primary/20'
-                )
+                ),
+              isRecommendedSelected && RECOMMENDED_GROUP_FRAME_CLASS_NAME
             )}
           />
         }
@@ -118,10 +145,14 @@ export function ApiKeyGroupCombobox({
         {isAutoSelected && (
           <AutoGroupFlowBorder shouldReduceMotion={shouldReduceMotion} />
         )}
+        {isRecommendedSelected && <RecommendedGroupRing />}
         <span className='flex min-w-0 flex-1 items-center justify-between gap-2 sm:gap-3'>
           <span className='min-w-0'>
-            <span className='block truncate font-medium'>
-              {selectedOption?.label || placeholder || t('Select a group')}
+            <span className='flex min-w-0 items-center gap-1.5'>
+              <span className='truncate font-medium'>
+                {selectedOption?.label || placeholder || t('Select a group')}
+              </span>
+              {isRecommendedSelected && <RecommendedGroupBadge />}
             </span>
             {selectedOption?.desc && (
               <span className='text-muted-foreground block truncate text-[11px] sm:text-xs'>
@@ -159,6 +190,8 @@ export function ApiKeyGroupCombobox({
             <CommandGroup>
               {filteredOptions.map((option) => {
                 const isAutoOption = option.value === 'auto'
+                const isRecommendedOption =
+                  !isAutoOption && option.recommended === true
 
                 return (
                   <CommandItem
@@ -172,7 +205,9 @@ export function ApiKeyGroupCombobox({
                         cn(
                           AUTO_GROUP_FRAME_CLASS_NAME,
                           'border-primary/35 data-[selected=true]:border-primary/55'
-                        )
+                        ),
+                      isRecommendedOption &&
+                        cn(RECOMMENDED_GROUP_FRAME_CLASS_NAME, 'my-1 border')
                     )}
                   >
                     {isAutoOption && (
@@ -180,6 +215,7 @@ export function ApiKeyGroupCombobox({
                         shouldReduceMotion={shouldReduceMotion}
                       />
                     )}
+                    {isRecommendedOption && <RecommendedGroupRing />}
                     <Check
                       aria-hidden='true'
                       className={cn(
@@ -188,8 +224,11 @@ export function ApiKeyGroupCombobox({
                       )}
                     />
                     <span className='min-w-0 flex-1'>
-                      <span className='block truncate font-medium'>
-                        {option.label}
+                      <span className='flex min-w-0 items-center gap-1.5'>
+                        <span className='truncate font-medium'>
+                          {option.label}
+                        </span>
+                        {isRecommendedOption && <RecommendedGroupBadge />}
                       </span>
                       {option.desc && (
                         <span className='text-muted-foreground block truncate text-xs'>

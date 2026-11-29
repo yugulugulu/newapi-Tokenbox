@@ -81,6 +81,7 @@ type GroupRatioVisualEditorProps = {
   groupRatio: string
   topupGroupRatio: string
   userUsableGroups: string
+  userUsableGroupsMeta: string
   groupGroupRatio: string
   autoGroups: string
   maxTokenAutoGroupsField: ReactNode
@@ -95,7 +96,11 @@ type GroupPricingRow = {
   topupRatio: string
   selectable: boolean
   description: string
+  priority: string
+  recommended: boolean
 }
+
+type UsableGroupMeta = { priority?: number; recommended?: boolean }
 
 type RegistryEntry = {
   name: string
@@ -131,6 +136,18 @@ function parseUsableMap(value: string): Record<string, string> {
   })
 }
 
+function parseUsableMetaMap(value: string): Record<string, UsableGroupMeta> {
+  return safeJsonParse<Record<string, UsableGroupMeta>>(value, {
+    fallback: {},
+    silent: true,
+  })
+}
+
+/** Priority must be a whole number of at least 0; empty means unranked. */
+function isValidPriority(value: string): boolean {
+  return value.trim() === '' || /^\d+$/.test(value.trim())
+}
+
 function parseNestedRatioMap(
   value: string
 ): Record<string, Record<string, number>> {
@@ -143,11 +160,13 @@ function parseNestedRatioMap(
 function buildGroupPricingRows(
   groupRatio: string,
   userUsableGroups: string,
-  topupGroupRatio: string
+  topupGroupRatio: string,
+  userUsableGroupsMeta: string
 ): GroupPricingRow[] {
   const ratioMap = parseRatioMap(groupRatio)
   const usableMap = parseUsableMap(userUsableGroups)
   const topupMap = parseRatioMap(topupGroupRatio)
+  const metaMap = parseUsableMetaMap(userUsableGroupsMeta)
   const names = new Set([
     ...Object.keys(ratioMap),
     ...Object.keys(usableMap),
@@ -161,6 +180,11 @@ function buildGroupPricingRows(
     topupRatio: Object.hasOwn(topupMap, name) ? String(topupMap[name]) : '',
     selectable: Object.hasOwn(usableMap, name),
     description: String(usableMap[name] ?? ''),
+    priority:
+      typeof metaMap[name]?.priority === 'number'
+        ? String(metaMap[name].priority)
+        : '',
+    recommended: metaMap[name]?.recommended === true,
   }))
 }
 
@@ -168,6 +192,7 @@ function serializeGroupPricingRows(rows: GroupPricingRow[]) {
   const groupRatio: Record<string, number> = {}
   const userUsableGroups: Record<string, string> = {}
   const topupGroupRatio: Record<string, number> = {}
+  const userUsableGroupsMeta: Record<string, UsableGroupMeta> = {}
 
   for (const row of rows) {
     const name = row.name.trim()
@@ -175,6 +200,13 @@ function serializeGroupPricingRows(rows: GroupPricingRow[]) {
     groupRatio[name] = normalizeRatio(row.ratio)
     if (row.selectable) {
       userUsableGroups[name] = row.description
+      const meta: UsableGroupMeta = {}
+      const priority = row.priority.trim()
+      if (priority !== '' && isValidPriority(priority)) {
+        meta.priority = Number(priority)
+      }
+      if (row.recommended) meta.recommended = true
+      if (Object.keys(meta).length > 0) userUsableGroupsMeta[name] = meta
     }
     const topup = row.topupRatio.trim()
     if (topup !== '' && Number.isFinite(Number(topup))) {
@@ -186,6 +218,7 @@ function serializeGroupPricingRows(rows: GroupPricingRow[]) {
     GroupRatio: JSON.stringify(groupRatio, null, 2),
     UserUsableGroups: JSON.stringify(userUsableGroups, null, 2),
     TopupGroupRatio: JSON.stringify(topupGroupRatio, null, 2),
+    UserUsableGroupsMeta: JSON.stringify(userUsableGroupsMeta, null, 2),
   }
 }
 
@@ -195,18 +228,21 @@ function groupPricingSignature(rows: GroupPricingRow[]): string {
     groupRatio: parseRatioMap(serialized.GroupRatio),
     userUsableGroups: parseUsableMap(serialized.UserUsableGroups),
     topupGroupRatio: parseRatioMap(serialized.TopupGroupRatio),
+    userUsableGroupsMeta: parseUsableMetaMap(serialized.UserUsableGroupsMeta),
   })
 }
 
 function sourceGroupPricingSignature(
   groupRatio: string,
   userUsableGroups: string,
-  topupGroupRatio: string
+  topupGroupRatio: string,
+  userUsableGroupsMeta: string
 ): string {
   return JSON.stringify({
     groupRatio: parseRatioMap(groupRatio),
     userUsableGroups: parseUsableMap(userUsableGroups),
     topupGroupRatio: parseRatioMap(topupGroupRatio),
+    userUsableGroupsMeta: parseUsableMetaMap(userUsableGroupsMeta),
   })
 }
 
@@ -263,6 +299,7 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
   groupRatio,
   topupGroupRatio,
   userUsableGroups,
+  userUsableGroupsMeta,
   groupGroupRatio,
   autoGroups,
   maxTokenAutoGroupsField,
@@ -337,6 +374,7 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
       <GroupPricingTable
         groupRatio={groupRatio}
         userUsableGroups={userUsableGroups}
+        userUsableGroupsMeta={userUsableGroupsMeta}
         topupGroupRatio={topupGroupRatio}
         onChange={onChange}
         onShowDetail={setDetailGroup}
@@ -429,6 +467,7 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
 type GroupPricingTableProps = {
   groupRatio: string
   userUsableGroups: string
+  userUsableGroupsMeta: string
   topupGroupRatio: string
   onChange: (field: string, value: string) => void
   onShowDetail: (name: string) => void
@@ -437,20 +476,27 @@ type GroupPricingTableProps = {
 function GroupPricingTable({
   groupRatio,
   userUsableGroups,
+  userUsableGroupsMeta,
   topupGroupRatio,
   onChange,
   onShowDetail,
 }: GroupPricingTableProps) {
   const { t } = useTranslation()
   const [rows, setRows] = useState<GroupPricingRow[]>(() =>
-    buildGroupPricingRows(groupRatio, userUsableGroups, topupGroupRatio)
+    buildGroupPricingRows(
+      groupRatio,
+      userUsableGroups,
+      topupGroupRatio,
+      userUsableGroupsMeta
+    )
   )
 
   useEffect(() => {
     const incomingSignature = sourceGroupPricingSignature(
       groupRatio,
       userUsableGroups,
-      topupGroupRatio
+      topupGroupRatio,
+      userUsableGroupsMeta
     )
     setRows((currentRows) => {
       if (groupPricingSignature(currentRows) === incomingSignature) {
@@ -459,10 +505,11 @@ function GroupPricingTable({
       return buildGroupPricingRows(
         groupRatio,
         userUsableGroups,
-        topupGroupRatio
+        topupGroupRatio,
+        userUsableGroupsMeta
       )
     })
-  }, [groupRatio, userUsableGroups, topupGroupRatio])
+  }, [groupRatio, userUsableGroups, topupGroupRatio, userUsableGroupsMeta])
 
   const emitRows = useCallback(
     (nextRows: GroupPricingRow[]) => {
@@ -471,6 +518,7 @@ function GroupPricingTable({
       onChange('GroupRatio', serialized.GroupRatio)
       onChange('UserUsableGroups', serialized.UserUsableGroups)
       onChange('TopupGroupRatio', serialized.TopupGroupRatio)
+      onChange('UserUsableGroupsMeta', serialized.UserUsableGroupsMeta)
     },
     [onChange]
   )
@@ -505,6 +553,8 @@ function GroupPricingTable({
         topupRatio: '',
         selectable: true,
         description: '',
+        priority: '',
+        recommended: false,
       },
     ])
   }, [emitRows, rows])
@@ -526,6 +576,29 @@ function GroupPricingTable({
     return [...counts.entries()]
       .filter(([, count]) => count > 1)
       .map(([name]) => name)
+  }, [rows])
+
+  // Priorities rank the groups users can pick, so only selectable rows count.
+  const { duplicatePriorities, invalidPriorityGroups } = useMemo(() => {
+    const counts = new Map<string, number>()
+    const invalid: string[] = []
+    for (const row of rows) {
+      if (!row.selectable) continue
+      const priority = row.priority.trim()
+      if (priority === '') continue
+      if (!isValidPriority(priority)) {
+        invalid.push(row.name.trim() || priority)
+        continue
+      }
+      const key = String(Number(priority))
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+    return {
+      duplicatePriorities: [...counts.entries()]
+        .filter(([, count]) => count > 1)
+        .map(([priority]) => priority),
+      invalidPriorityGroups: invalid,
+    }
   }, [rows])
 
   return (
@@ -618,6 +691,57 @@ function GroupPricingTable({
                 ),
               },
               {
+                id: 'priority',
+                header: t('Priority'),
+                className: 'w-24',
+                cell: (row) =>
+                  row.selectable ? (
+                    <Input
+                      type='number'
+                      min={0}
+                      step={1}
+                      value={row.priority}
+                      placeholder='-'
+                      aria-label={t('Priority')}
+                      aria-invalid={
+                        !isValidPriority(row.priority) ||
+                        (row.priority.trim() !== '' &&
+                          duplicatePriorities.includes(
+                            String(Number(row.priority.trim()))
+                          ))
+                      }
+                      onChange={(event) =>
+                        updateRow(row._id, 'priority', event.target.value)
+                      }
+                    />
+                  ) : (
+                    <span className='text-muted-foreground px-3 text-sm'>
+                      -
+                    </span>
+                  ),
+              },
+              {
+                id: 'recommended',
+                header: t('Recommended'),
+                className: 'w-24 text-center',
+                cell: (row) =>
+                  row.selectable ? (
+                    <div className='flex justify-center'>
+                      <Checkbox
+                        checked={row.recommended}
+                        onCheckedChange={(checked) =>
+                          updateRow(row._id, 'recommended', checked === true)
+                        }
+                        aria-label={t('Recommended')}
+                      />
+                    </div>
+                  ) : (
+                    <span className='text-muted-foreground block text-center text-sm'>
+                      -
+                    </span>
+                  ),
+              },
+              {
                 id: 'description',
                 header: t('Description'),
                 className: 'min-w-56',
@@ -673,6 +797,25 @@ function GroupPricingTable({
               })}
             </p>
           )}
+          {duplicatePriorities.length > 0 && (
+            <p className='text-destructive text-sm'>
+              {t('Duplicate priorities: {{priorities}}', {
+                priorities: duplicatePriorities.join(', '),
+              })}
+            </p>
+          )}
+          {invalidPriorityGroups.length > 0 && (
+            <p className='text-destructive text-sm'>
+              {t('Priority must be a whole number of 0 or more: {{names}}', {
+                names: invalidPriorityGroups.join(', '),
+              })}
+            </p>
+          )}
+          <p className='text-muted-foreground text-xs'>
+            {t(
+              'Priority orders selectable groups when users create API keys: smaller is listed first, 0 is the highest, and numbers cannot repeat. Recommended groups get a highlighted frame and a Recommended tag.'
+            )}
+          </p>
         </div>
       </CardContent>
     </Card>
