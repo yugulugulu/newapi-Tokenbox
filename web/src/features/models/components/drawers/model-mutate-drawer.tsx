@@ -317,6 +317,7 @@ export function ModelMutateDrawer({
       TopupGroupRatio: '',
       GroupRatio: '',
       UserUsableGroups: '',
+      UserUsableGroupsMeta: '',
       GroupGroupRatio: '',
       AutoGroups: '',
       MaxTokenAutoGroups: 5,
