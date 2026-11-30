@@ -224,6 +224,25 @@ func SetApiRouter(router *gin.Engine) {
 			subscriptionAdminRoute.DELETE("/user_subscriptions/:id", controller.AdminDeleteUserSubscription)
 		}
 
+		// Lottery campaigns (user draws, admin management)
+		lotteryRoute := apiRouter.Group("/lottery")
+		lotteryRoute.Use(middleware.UserAuth())
+		{
+			lotteryRoute.GET("/current", controller.GetCurrentLottery)
+			lotteryRoute.POST("/draw", controller.DrawLottery)
+		}
+		lotteryAdminRoute := apiRouter.Group("/lottery/admin")
+		lotteryAdminRoute.Use(middleware.AdminAuth())
+		{
+			lotteryAdminRoute.GET("/campaigns", controller.AdminListLotteryCampaigns)
+			lotteryAdminRoute.POST("/campaigns", controller.AdminCreateLotteryCampaign)
+			lotteryAdminRoute.PUT("/campaigns/:id", controller.AdminUpdateLotteryCampaign)
+			lotteryAdminRoute.PATCH("/campaigns/:id/status", controller.AdminUpdateLotteryCampaignStatus)
+			lotteryAdminRoute.DELETE("/campaigns/:id", controller.AdminDeleteLotteryCampaign)
+			lotteryAdminRoute.GET("/campaigns/:id/stats", controller.AdminGetLotteryCampaignStats)
+			lotteryAdminRoute.GET("/draws", controller.AdminListLotteryDraws)
+		}
+
 		// Subscription payment callbacks (no auth)
 		apiRouter.POST("/subscription/epay/notify", anonymousRequestBodyLimit, controller.SubscriptionEpayNotify)
 		apiRouter.GET("/subscription/epay/notify", controller.SubscriptionEpayNotify)
