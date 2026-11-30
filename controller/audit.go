@@ -48,6 +48,11 @@ var auditContentTemplates = map[string]string{
 
 	"redemption.create": "Created ${count} redemption codes named ${name} (${quota} each)",
 
+	"lottery.create": "Created lottery campaign ${name} (ID: ${id})",
+	"lottery.update": "Updated lottery campaign ${name} (ID: ${id})",
+	"lottery.status": "Set lottery campaign ${id} enabled to ${enabled}",
+	"lottery.delete": "Deleted lottery campaign (ID: ${id})",
+
 	"subscription.plan_reset":      "Reset active subscriptions for plan ${plan_id}",
 	"subscription.user_plan_reset": "Reset active plan ${plan_id} subscriptions for user ${target_user_id}",
 	"withdrawal.config_create":     "Created withdrawal config ${config_id}",

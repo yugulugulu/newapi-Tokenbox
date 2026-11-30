@@ -773,3 +773,94 @@ For commercial licensing, please contact support@quantumnous.com
     animation: none;
   }
 }
+
+/* Lottery: hanging gift pendant, wheel rim lights, prize confetti */
+@keyframes lottery-swing {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes lottery-sparkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+@keyframes lottery-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 6px rgb(251 191 36 / 0.45));
+  }
+  50% {
+    filter: drop-shadow(0 0 16px rgb(244 63 94 / 0.75));
+  }
+}
+
+@keyframes lottery-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes lottery-confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, -10%, 0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--lottery-drift, 0px), 420px, 0)
+      rotate(var(--lottery-spin, 540deg));
+  }
+}
+
+.lottery-swing {
+  transform-origin: top center;
+  animation: lottery-swing 2.6s ease-in-out infinite;
+}
+
+.lottery-glow {
+  animation: lottery-glow 2.2s ease-in-out infinite;
+}
+
+.lottery-sparkle {
+  animation: lottery-sparkle 1.8s ease-in-out infinite;
+}
+
+.lottery-light-a {
+  animation: lottery-blink 0.9s steps(1, end) infinite;
+}
+
+.lottery-light-b {
+  animation: lottery-blink 0.9s steps(1, end) 0.45s infinite;
+}
+
+.lottery-confetti-piece {
+  animation: lottery-confetti-fall 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lottery-swing,
+  .lottery-glow,
+  .lottery-sparkle,
+  .lottery-light-a,
+  .lottery-light-b,
+  .lottery-confetti-piece {
+    animation: none !important;
+  }
+}

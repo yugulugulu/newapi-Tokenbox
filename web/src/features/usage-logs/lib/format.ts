@@ -447,6 +447,11 @@ const AUDIT_TEMPLATES: Record<string, string> = {
   'redemption.update': 'Updated a redemption code',
   'redemption.delete': 'Deleted a redemption code',
   'redemption.delete_invalid': 'Deleted invalid redemption codes',
+  // Lottery campaigns
+  'lottery.create': 'Created lottery campaign {{name}} (ID: {{id}})',
+  'lottery.update': 'Updated lottery campaign {{name}} (ID: {{id}})',
+  'lottery.status': 'Set lottery campaign {{id}} enabled to {{enabled}}',
+  'lottery.delete': 'Deleted lottery campaign (ID: {{id}})',
   // Prefill groups
   'prefill_group.create': 'Created a prefill group',
   'prefill_group.update': 'Updated a prefill group',

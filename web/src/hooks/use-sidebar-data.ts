@@ -22,6 +22,7 @@ import {
   CreditCard,
   FileText,
   FlaskConical,
+  Gift,
   HandCoins,
   Key,
   LayoutDashboard,
@@ -162,6 +163,11 @@ export function useSidebarData(): SidebarData {
             title: t('Subscriptions'),
             url: '/subscriptions',
             icon: CreditCard,
+          },
+          {
+            title: t('Lottery'),
+            url: '/lottery',
+            icon: Gift,
           },
           {
             title: t('System Info'),
