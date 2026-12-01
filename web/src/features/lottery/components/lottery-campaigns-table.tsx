@@ -1,5 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
-import { BarChart3, Pencil, Trash2 } from 'lucide-react'
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -18,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useQuery } from '@tanstack/react-query'
+import { BarChart3, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -52,7 +52,7 @@ type CampaignPhase = 'disabled' | 'upcoming' | 'running' | 'ended'
 function campaignPhase(c: LotteryCampaign, now: number): CampaignPhase {
   if (!c.enabled) return 'disabled'
   if (now < c.start_time) return 'upcoming'
-  if (now >= c.end_time) return 'ended'
+  if (c.end_time !== 0 && now >= c.end_time) return 'ended'
   return 'running'
 }
 
@@ -92,13 +92,47 @@ export function LotteryCampaignsTable(props: LotteryCampaignsTableProps) {
     disabled: { label: t('Disabled'), variant: 'outline' },
   }
   const windowLabel = (c: LotteryCampaign) => {
-    if (c.recharge_window === 'campaign') {
-      return t('Since the campaign started')
+    switch (c.recharge_window) {
+      case 'campaign':
+        return t('Since the campaign started')
+      case 'days':
+        return t('Last {{days}} days', { days: c.recharge_window_days })
+      case 'range':
+        return `${formatTime(c.recharge_from)} – ${formatTime(c.recharge_to)}`
+      default:
+        return t('This calendar month')
     }
-    if (c.recharge_window === 'days') {
-      return t('Last {{days}} days', { days: c.recharge_window_days })
+  }
+  const typeLabel = {
+    fixed: t('Fixed draws'),
+    first_recharge: t('First recharge'),
+    cumulative: t('Cumulative recharge'),
+  }
+  const yuan = (minor: number) => `¥${(minor / 100).toFixed(2)}`
+  const eligibility = (c: LotteryCampaign) => {
+    if (c.type === 'first_recharge') {
+      if (c.min_recharge_minor <= 0) {
+        return t('Any first recharge')
+      }
+      return c.recharge_window_days > 0
+        ? t('New user recharges ≥ {{amount}} within {{days}} days', {
+            amount: yuan(c.min_recharge_minor),
+            days: c.recharge_window_days,
+          })
+        : t('New user recharges ≥ {{amount}}', {
+            amount: yuan(c.min_recharge_minor),
+          })
     }
-    return t('This calendar month')
+    if (c.type === 'cumulative') {
+      return t('1 draw per {{amount}}', { amount: yuan(c.min_recharge_minor) })
+    }
+    return c.min_recharge_minor > 0 ? yuan(c.min_recharge_minor) : null
+  }
+  const drawsLabel = (c: LotteryCampaign) => {
+    if (c.type === 'cumulative' && c.draws_per_user === 0) {
+      return t('Unlimited')
+    }
+    return String(c.draws_per_user)
   }
 
   const toggle = async (c: LotteryCampaignAdminItem, enabled: boolean) => {
@@ -159,6 +193,7 @@ export function LotteryCampaignsTable(props: LotteryCampaignsTableProps) {
                     <TableCell>
                       <div className='font-medium'>{c.name}</div>
                       <div className='text-muted-foreground text-xs'>
+                        {typeLabel[c.type ?? 'fixed']} ·{' '}
                         {t('{{count}} prizes', { count: c.prizes.length })}
                       </div>
                     </TableCell>
@@ -168,19 +203,23 @@ export function LotteryCampaignsTable(props: LotteryCampaignsTableProps) {
                     <TableCell className='text-xs whitespace-nowrap'>
                       <div>{formatTime(c.start_time)}</div>
                       <div className='text-muted-foreground'>
-                        {formatTime(c.end_time)}
+                        {c.end_time === 0
+                          ? t('Permanent')
+                          : formatTime(c.end_time)}
                       </div>
                     </TableCell>
                     <TableCell className='text-right'>
-                      {c.draws_per_user}
+                      {drawsLabel(c)}
                     </TableCell>
                     <TableCell className='text-xs whitespace-nowrap'>
-                      {c.min_recharge_minor > 0 ? (
+                      {eligibility(c) ? (
                         <>
-                          <div>¥{(c.min_recharge_minor / 100).toFixed(2)}</div>
-                          <div className='text-muted-foreground'>
-                            {windowLabel(c)}
-                          </div>
+                          <div>{eligibility(c)}</div>
+                          {c.type !== 'first_recharge' ? (
+                            <div className='text-muted-foreground'>
+                              {windowLabel(c)}
+                            </div>
+                          ) : null}
                         </>
                       ) : (
                         <span className='text-muted-foreground'>

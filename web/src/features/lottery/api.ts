@@ -20,19 +20,31 @@ import { api } from '@/lib/api'
 
 import type {
   ApiResponse,
-  CurrentLottery,
+  CurrentLotteries,
   LotteryCampaignAdminItem,
   LotteryCampaignInput,
   LotteryCampaignStats,
   LotteryDrawRecord,
   LotteryDrawResult,
+  LotteryPromo,
   PageData,
 } from './types'
 
-export async function getCurrentLottery(): Promise<
-  ApiResponse<CurrentLottery | null>
+export async function getCurrentLotteries(): Promise<
+  ApiResponse<CurrentLotteries>
 > {
   const res = await api.get('/api/lottery/current')
+  return res.data
+}
+
+/** Public: open first-recharge campaigns, for visitors who are not signed in. */
+export async function getLotteryPromo(): Promise<
+  ApiResponse<{ campaigns: LotteryPromo[] }>
+> {
+  const res = await api.get('/api/lottery/promo', {
+    skipBusinessError: true,
+    skipErrorHandler: true,
+  })
   return res.data
 }
 

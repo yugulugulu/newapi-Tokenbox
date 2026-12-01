@@ -225,6 +225,8 @@ func SetApiRouter(router *gin.Engine) {
 		}
 
 		// Lottery campaigns (user draws, admin management)
+		// Public: the homepage advertises open first-recharge campaigns.
+		apiRouter.GET("/lottery/promo", controller.GetLotteryPromo)
 		lotteryRoute := apiRouter.Group("/lottery")
 		lotteryRoute.Use(middleware.UserAuth())
 		{

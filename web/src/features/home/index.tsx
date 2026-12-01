@@ -27,6 +27,7 @@ import { isLikelyHtml } from '@/lib/content-format'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { HomeNoticeDialog } from './components/home-notice-dialog'
+import { HomeSideCards } from './components/home-side-cards'
 import { TokenBoxHomepage } from './components/tokenbox-homepage'
 import { useHomePageContent } from './hooks'
 
@@ -35,6 +36,7 @@ export function Home() {
     <>
       <HomePage />
       <HomeNoticeDialog />
+      <HomeSideCards />
     </>
   )
 }

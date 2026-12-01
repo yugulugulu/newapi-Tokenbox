@@ -30,7 +30,22 @@ export interface PageData<T> {
   page_size: number
 }
 
-export type LotteryRechargeWindow = 'month' | 'campaign' | 'days'
+export type LotteryRechargeWindow = 'month' | 'campaign' | 'days' | 'range'
+
+/**
+ * fixed: a fixed number of draws once the recharge threshold is met.
+ * first_recharge: one draw if the first-ever recharge, made after the
+ * campaign started, meets the threshold.
+ * cumulative: one draw per `min_recharge_minor` recharged in the window.
+ */
+export type LotteryType = 'fixed' | 'first_recharge' | 'cumulative'
+
+export type LotteryFirstRechargeStatus =
+  | 'none'
+  | 'in_progress'
+  | 'qualified'
+  | 'expired'
+  | 'before_campaign'
 
 /** Prize weights are basis points; all weights in a campaign sum to 10000. */
 export const LOTTERY_WEIGHT_TOTAL = 10000
@@ -47,13 +62,17 @@ export interface LotteryCampaign {
   id: number
   name: string
   description: string
+  type: LotteryType
   enabled: boolean
   start_time: number
+  /** 0 means the campaign never ends. */
   end_time: number
   draws_per_user: number
   min_recharge_minor: number
   recharge_window: LotteryRechargeWindow
   recharge_window_days: number
+  recharge_from: number
+  recharge_to: number
   show_probability: boolean
   prizes: LotteryPrize[]
   created_at?: number
@@ -69,8 +88,14 @@ export interface LotteryCampaignAdminItem extends LotteryCampaign {
 export interface LotteryUserState {
   eligible: boolean
   recharged_minor: number
+  allowed: number
   used: number
   remaining: number
+  /** Cumulative campaigns: recharge still needed for the next draw. */
+  next_gap_minor: number
+  first_recharge_status?: LotteryFirstRechargeStatus
+  /** First-recharge: when the new user's accumulation period ends (0 = none). */
+  first_recharge_deadline?: number
 }
 
 export interface LotteryDraw {
@@ -95,6 +120,10 @@ export interface CurrentLottery {
   draws: LotteryDraw[]
 }
 
+export interface CurrentLotteries {
+  campaigns: CurrentLottery[]
+}
+
 export interface LotteryDrawResult {
   prize_id: string
   prize_name: string
@@ -117,3 +146,13 @@ export type LotteryCampaignInput = Omit<
   LotteryCampaign,
   'id' | 'created_at' | 'updated_at'
 >
+
+/** Public summary of an open first-recharge campaign for the homepage. */
+export interface LotteryPromo {
+  id: number
+  name: string
+  description: string
+  min_recharge_minor: number
+  recharge_window_days: number
+  top_prize_name: string
+}

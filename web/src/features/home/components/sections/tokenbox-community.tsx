@@ -120,7 +120,7 @@ export function TokenBoxCommunity() {
             </div>
           </div>
 
-          <div className='bg-background border-border dark:bg-muted/60 relative flex min-h-[420px] flex-col items-center justify-end rounded-2xl border px-5 py-7 shadow-sm'>
+          <div className='bg-background border-border dark:bg-muted/60 relative flex min-h-[460px] flex-col items-center justify-end rounded-2xl border px-5 py-7 shadow-sm'>
             <div className='absolute top-5 right-4 z-10 w-[calc(100%-32px)]'>
               <div className='border-primary/20 bg-primary/10 text-foreground relative ml-auto max-w-[230px] rounded-2xl rounded-br-md border px-4 py-3 text-xs leading-6 font-semibold shadow-sm'>
                 <div className='space-y-1.5'>
@@ -139,13 +139,13 @@ export function TokenBoxCommunity() {
             <div className='pointer-events-none absolute top-[-12px] right-[-6px] w-[90px] rotate-6'>
               <TokenBoxMascot />
             </div>
-            <div className='overflow-hidden rounded-lg bg-white p-3.5 shadow-lg ring-1 ring-black/5'>
-              <img
-                src='/images/tokenbox-qq-group.png'
-                alt='TokenBox QQ群'
-                className='h-[160px] w-[160px] object-contain'
-              />
-            </div>
+            <img
+              src='/images/tokenbox-qq-group-v2.png'
+              alt='TokenBox QQ群 418671514'
+              width={458}
+              height={598}
+              className='h-auto w-[160px] rounded-xl shadow-lg ring-1 ring-black/10'
+            />
             <Button
               className='mt-4 h-11 w-full rounded-xl'
               render={<Link to='/wallet' />}

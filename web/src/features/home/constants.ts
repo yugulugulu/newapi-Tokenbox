@@ -22,6 +22,9 @@ For commercial licensing, please contact support@quantumnous.com
  */
 import { type TFunction } from 'i18next'
 
+// Community - official QQ group advertised on the homepage
+export const COMMUNITY_QQ_GROUP = '418671514'
+
 // Layout - Main base classes
 export const MAIN_BASE_CLASSES = 'bg-background text-foreground w-full'
 
