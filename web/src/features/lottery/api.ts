@@ -20,7 +20,7 @@ import { api } from '@/lib/api'
 
 import type {
   ApiResponse,
-  CurrentLottery,
+  CurrentLotteries,
   LotteryCampaignAdminItem,
   LotteryCampaignInput,
   LotteryCampaignStats,
@@ -29,8 +29,8 @@ import type {
   PageData,
 } from './types'
 
-export async function getCurrentLottery(): Promise<
-  ApiResponse<CurrentLottery | null>
+export async function getCurrentLotteries(): Promise<
+  ApiResponse<CurrentLotteries>
 > {
   const res = await api.get('/api/lottery/current')
   return res.data

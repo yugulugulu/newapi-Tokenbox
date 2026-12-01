@@ -1,4 +1,3 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -17,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -50,6 +50,7 @@ import {
   type LotteryCampaign,
   type LotteryCampaignInput,
   type LotteryRechargeWindow,
+  type LotteryType,
 } from '../types'
 import { LotteryWheel } from './lottery-wheel'
 
@@ -66,13 +67,19 @@ interface PrizeRow {
 interface FormState {
   name: string
   description: string
+  type: LotteryType
   enabled: boolean
   start: string
   end: string
+  permanent: boolean
+  rangeFrom: string
+  rangeTo: string
   drawsPerUser: string
   thresholdYuan: string
   window: LotteryRechargeWindow
   windowDays: string
+  /** First-recharge only: days after the first order to reach the threshold. */
+  firstDays: string
   showProbability: boolean
   prizes: PrizeRow[]
 }
@@ -81,6 +88,13 @@ let rowKeySeq = 0
 function newRowKey() {
   rowKeySeq += 1
   return `prize-row-${rowKeySeq}`
+}
+
+/** Recharge windows each type allows; first-recharge judges one order. */
+const WINDOWS_BY_TYPE: Record<LotteryType, LotteryRechargeWindow[]> = {
+  fixed: ['month', 'campaign', 'days', 'range'],
+  first_recharge: [],
+  cumulative: ['campaign', 'range'],
 }
 
 const MAX_PRIZES = 12
@@ -103,17 +117,28 @@ function percentToWeight(value: string) {
 }
 
 function initialState(campaign: LotteryCampaign | null): FormState {
+  const now = Math.floor(Date.now() / 1000)
   if (campaign) {
     return {
       name: campaign.name,
       description: campaign.description,
+      type: campaign.type || 'fixed',
       enabled: campaign.enabled,
       start: toLocalInput(campaign.start_time),
-      end: toLocalInput(campaign.end_time),
+      end: toLocalInput(campaign.end_time || campaign.start_time + 7 * 86400),
+      permanent: campaign.end_time === 0,
+      rangeFrom: toLocalInput(campaign.recharge_from || campaign.start_time),
+      rangeTo: toLocalInput(
+        campaign.recharge_to || campaign.start_time + 30 * 86400
+      ),
       drawsPerUser: String(campaign.draws_per_user),
       thresholdYuan: String(campaign.min_recharge_minor / 100),
       window: campaign.recharge_window,
       windowDays: String(campaign.recharge_window_days || 30),
+      firstDays:
+        campaign.type === 'first_recharge'
+          ? String(campaign.recharge_window_days)
+          : '7',
       showProbability: campaign.show_probability,
       prizes: campaign.prizes.map((prize) => ({
         rowKey: newRowKey(),
@@ -127,17 +152,21 @@ function initialState(campaign: LotteryCampaign | null): FormState {
       })),
     }
   }
-  const now = Math.floor(Date.now() / 1000)
   return {
     name: '',
     description: '',
+    type: 'fixed',
     enabled: true,
     start: toLocalInput(now),
     end: toLocalInput(now + 7 * 86400),
+    permanent: false,
+    rangeFrom: toLocalInput(now),
+    rangeTo: toLocalInput(now + 30 * 86400),
     drawsPerUser: '1',
     thresholdYuan: '0',
     window: 'month',
     windowDays: '30',
+    firstDays: '7',
     showProbability: true,
     prizes: [
       {
@@ -205,6 +234,16 @@ export function LotteryCampaignDrawer(props: LotteryCampaignDrawerProps) {
       return { ...prev, prizes }
     })
 
+  const changeType = (type: LotteryType) =>
+    setForm((prev) => {
+      const allowed = WINDOWS_BY_TYPE[type]
+      const window =
+        allowed.length === 0 || allowed.includes(prev.window)
+          ? prev.window
+          : 'campaign'
+      return { ...prev, type, window }
+    })
+
   const totalWeight = form.prizes.reduce(
     (sum, p) => sum + (percentToWeight(p.percent) || 0),
     0
@@ -220,12 +259,20 @@ export function LotteryCampaignDrawer(props: LotteryCampaignDrawerProps) {
 
   const handleSubmit = async () => {
     const startTime = fromLocalInput(form.start)
-    const endTime = fromLocalInput(form.end)
+    const endTime = form.permanent ? 0 : fromLocalInput(form.end)
+    const usesRange = form.type !== 'first_recharge' && form.window === 'range'
+    const rangeFrom = usesRange ? fromLocalInput(form.rangeFrom) : 0
+    const rangeTo = usesRange ? fromLocalInput(form.rangeTo) : 0
+    const thresholdMinor = Math.round((Number(form.thresholdYuan) || 0) * 100)
     let problem: string | null = null
     if (!form.name.trim()) {
       problem = t('Please enter a campaign name')
-    } else if (!startTime || endTime <= startTime) {
+    } else if (!startTime || (!form.permanent && endTime <= startTime)) {
       problem = t('End time must be later than start time')
+    } else if (usesRange && (!rangeFrom || rangeTo <= rangeFrom)) {
+      problem = t('The recharge period must end after it starts')
+    } else if (form.type === 'cumulative' && thresholdMinor <= 0) {
+      problem = t('Set how much recharge earns one draw')
     } else if (form.prizes.some((p) => !p.name.trim())) {
       problem = t('Every prize needs a name')
     } else if (form.prizes.some((p) => !(Number(p.amount) > 0))) {
@@ -238,17 +285,31 @@ export function LotteryCampaignDrawer(props: LotteryCampaignDrawerProps) {
       return
     }
 
+    // First-recharge reuses the day count as "days after the first order".
+    let windowDays = 0
+    if (form.type === 'first_recharge') {
+      windowDays = Math.floor(Number(form.firstDays) || 0)
+    } else if (form.window === 'days') {
+      windowDays = Math.floor(Number(form.windowDays) || 0)
+    }
+
     const payload: LotteryCampaignInput = {
       name: form.name.trim(),
       description: form.description.trim(),
+      type: form.type,
       enabled: form.enabled,
       start_time: startTime,
       end_time: endTime,
-      draws_per_user: Math.floor(Number(form.drawsPerUser) || 0),
-      min_recharge_minor: Math.round((Number(form.thresholdYuan) || 0) * 100),
-      recharge_window: form.window,
-      recharge_window_days:
-        form.window === 'days' ? Math.floor(Number(form.windowDays) || 0) : 0,
+      draws_per_user:
+        form.type === 'first_recharge'
+          ? 1
+          : Math.floor(Number(form.drawsPerUser) || 0),
+      min_recharge_minor: thresholdMinor,
+      recharge_window:
+        form.type === 'first_recharge' ? 'campaign' : form.window,
+      recharge_window_days: windowDays,
+      recharge_from: rangeFrom,
+      recharge_to: rangeTo,
       show_probability: form.showProbability,
       prizes: form.prizes.map((p) => ({
         id: p.id,
@@ -292,6 +353,48 @@ export function LotteryCampaignDrawer(props: LotteryCampaignDrawerProps) {
 
         <div className='grid flex-1 gap-6 overflow-y-auto px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_260px]'>
           <div className='space-y-5'>
+            <section className='space-y-2'>
+              <Label>{t('Lottery type')}</Label>
+              <div className='bg-muted inline-flex rounded-lg p-1'>
+                {(
+                  [
+                    ['fixed', t('Fixed draws')],
+                    ['first_recharge', t('First recharge')],
+                    ['cumulative', t('Cumulative recharge')],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type='button'
+                    onClick={() => changeType(value)}
+                    className={cn(
+                      'rounded-md px-3 py-1.5 text-sm font-medium transition',
+                      form.type === value
+                        ? 'bg-background text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className='text-muted-foreground text-xs'>
+                {
+                  {
+                    fixed: t(
+                      'Users who reach the recharge threshold get a fixed number of draws.'
+                    ),
+                    first_recharge: t(
+                      'New users who first recharge after the start time get one draw once their recharges reach the threshold within the set days.'
+                    ),
+                    cumulative: t(
+                      'Every time recharges add up to the set amount, the user gets one more draw.'
+                    ),
+                  }[form.type]
+                }
+              </p>
+            </section>
+
             <section className='grid gap-3 sm:grid-cols-2'>
               <div className='space-y-1.5 sm:col-span-2'>
                 <Label htmlFor='lottery-name'>{t('Campaign name')}</Label>
@@ -322,25 +425,54 @@ export function LotteryCampaignDrawer(props: LotteryCampaignDrawerProps) {
                 />
               </div>
               <div className='space-y-1.5'>
-                <Label htmlFor='lottery-end'>{t('End time')}</Label>
-                <Input
-                  id='lottery-end'
-                  type='datetime-local'
-                  value={form.end}
-                  onChange={(e) => set('end', e.target.value)}
-                />
+                <div className='flex items-center justify-between'>
+                  <Label htmlFor='lottery-end'>{t('End time')}</Label>
+                  <label className='text-muted-foreground flex items-center gap-1.5 text-xs'>
+                    <Switch
+                      size='sm'
+                      checked={form.permanent}
+                      onCheckedChange={(v) => set('permanent', v)}
+                    />
+                    {t('Permanent')}
+                  </label>
+                </div>
+                {form.permanent ? (
+                  <div className='bg-muted text-muted-foreground flex h-8 items-center rounded-md px-2.5 text-sm'>
+                    {t('Never ends')}
+                  </div>
+                ) : (
+                  <Input
+                    id='lottery-end'
+                    type='datetime-local'
+                    value={form.end}
+                    onChange={(e) => set('end', e.target.value)}
+                  />
+                )}
               </div>
-              <div className='space-y-1.5'>
-                <Label htmlFor='lottery-draws'>{t('Draws per user')}</Label>
-                <Input
-                  id='lottery-draws'
-                  type='number'
-                  min={1}
-                  max={100}
-                  value={form.drawsPerUser}
-                  onChange={(e) => set('drawsPerUser', e.target.value)}
-                />
-              </div>
+              {form.type === 'first_recharge' ? (
+                <div className='space-y-1.5'>
+                  <Label>{t('Draws per user')}</Label>
+                  <div className='bg-muted text-muted-foreground flex h-8 items-center rounded-md px-2.5 text-sm'>
+                    {t('1 draw per user')}
+                  </div>
+                </div>
+              ) : (
+                <div className='space-y-1.5'>
+                  <Label htmlFor='lottery-draws'>
+                    {form.type === 'cumulative'
+                      ? t('Max draws per user (0 = unlimited)')
+                      : t('Draws per user')}
+                  </Label>
+                  <Input
+                    id='lottery-draws'
+                    type='number'
+                    min={form.type === 'cumulative' ? 0 : 1}
+                    max={form.type === 'cumulative' ? 1000 : 100}
+                    value={form.drawsPerUser}
+                    onChange={(e) => set('drawsPerUser', e.target.value)}
+                  />
+                </div>
+              )}
               <div className='flex items-end gap-6 pb-1'>
                 <label className='flex items-center gap-2 text-sm'>
                   <Switch
@@ -359,32 +491,53 @@ export function LotteryCampaignDrawer(props: LotteryCampaignDrawerProps) {
               </div>
             </section>
 
-            <section className='space-y-2 rounded-lg border p-3'>
+            <section className='space-y-3 rounded-lg border p-3'>
               <p className='text-sm font-medium'>{t('Eligibility')}</p>
               <div className='grid gap-3 sm:grid-cols-3'>
-                <div className='space-y-1.5'>
-                  <Label htmlFor='lottery-window'>
-                    {t('Recharge counted from')}
-                  </Label>
-                  <NativeSelect
-                    id='lottery-window'
-                    value={form.window}
-                    onChange={(e) =>
-                      set('window', e.target.value as LotteryRechargeWindow)
-                    }
-                  >
-                    <NativeSelectOption value='month'>
-                      {t('This calendar month')}
-                    </NativeSelectOption>
-                    <NativeSelectOption value='campaign'>
-                      {t('Since the campaign started')}
-                    </NativeSelectOption>
-                    <NativeSelectOption value='days'>
-                      {t('The last N days')}
-                    </NativeSelectOption>
-                  </NativeSelect>
-                </div>
-                {form.window === 'days' ? (
+                {form.type !== 'first_recharge' ? (
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='lottery-window'>
+                      {t('Recharge counted from')}
+                    </Label>
+                    <NativeSelect
+                      id='lottery-window'
+                      value={form.window}
+                      onChange={(e) =>
+                        set('window', e.target.value as LotteryRechargeWindow)
+                      }
+                    >
+                      {WINDOWS_BY_TYPE[form.type].map((value) => (
+                        <NativeSelectOption key={value} value={value}>
+                          {
+                            {
+                              month: t('This calendar month'),
+                              campaign: t('Since the campaign started'),
+                              days: t('The last N days'),
+                              range: t('Custom period'),
+                            }[value]
+                          }
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                ) : (
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='lottery-first-days'>
+                      {t(
+                        'Days to reach it after first recharge (0 = no limit)'
+                      )}
+                    </Label>
+                    <Input
+                      id='lottery-first-days'
+                      type='number'
+                      min={0}
+                      max={365}
+                      value={form.firstDays}
+                      onChange={(e) => set('firstDays', e.target.value)}
+                    />
+                  </div>
+                )}
+                {form.type !== 'first_recharge' && form.window === 'days' ? (
                   <div className='space-y-1.5'>
                     <Label htmlFor='lottery-days'>{t('Days')}</Label>
                     <Input
@@ -399,7 +552,13 @@ export function LotteryCampaignDrawer(props: LotteryCampaignDrawerProps) {
                 ) : null}
                 <div className='space-y-1.5'>
                   <Label htmlFor='lottery-threshold'>
-                    {t('Minimum recharge (CNY)')}
+                    {
+                      {
+                        fixed: t('Minimum recharge (CNY)'),
+                        first_recharge: t('New user recharge threshold (CNY)'),
+                        cumulative: t('Recharge per draw (CNY)'),
+                      }[form.type]
+                    }
                   </Label>
                   <Input
                     id='lottery-threshold'
@@ -411,10 +570,46 @@ export function LotteryCampaignDrawer(props: LotteryCampaignDrawerProps) {
                   />
                 </div>
               </div>
+              {form.type !== 'first_recharge' && form.window === 'range' ? (
+                <div className='grid gap-3 sm:grid-cols-2'>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='lottery-range-from'>
+                      {t('Count recharges from')}
+                    </Label>
+                    <Input
+                      id='lottery-range-from'
+                      type='datetime-local'
+                      value={form.rangeFrom}
+                      onChange={(e) => set('rangeFrom', e.target.value)}
+                    />
+                  </div>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='lottery-range-to'>
+                      {t('Count recharges until')}
+                    </Label>
+                    <Input
+                      id='lottery-range-to'
+                      type='datetime-local'
+                      value={form.rangeTo}
+                      onChange={(e) => set('rangeTo', e.target.value)}
+                    />
+                  </div>
+                </div>
+              ) : null}
               <p className='text-muted-foreground text-xs'>
-                {t(
-                  'Counts successful online recharges and subscription purchases. 0 means everyone can draw.'
-                )}
+                {
+                  {
+                    fixed: t(
+                      'Counts successful online recharges and subscription purchases. 0 means everyone can draw.'
+                    ),
+                    first_recharge: t(
+                      'Users who recharged before the start time never qualify. Recharges from the first order on add up, including subscription purchases. 0 means any first recharge qualifies.'
+                    ),
+                    cumulative: t(
+                      'Counts successful online recharges and subscription purchases. Earned draws are never taken back.'
+                    ),
+                  }[form.type]
+                }
               </p>
             </section>
 

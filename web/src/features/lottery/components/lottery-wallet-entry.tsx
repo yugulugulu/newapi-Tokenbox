@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -17,11 +16,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { useStatus } from '@/hooks/use-status'
 
-import { getCurrentLottery } from '../api'
+import { getCurrentLotteries } from '../api'
 import { CURRENT_LOTTERY_QUERY_KEY } from '../lib/wheel'
 import { LotteryGiftPendant } from './lottery-gift-pendant'
 import { LotteryWheelDialog } from './lottery-wheel-dialog'
@@ -39,14 +39,17 @@ export function LotteryWalletEntry(props: { onRewarded: () => void }) {
   const { data, refetch } = useQuery({
     queryKey: CURRENT_LOTTERY_QUERY_KEY,
     queryFn: async () => {
-      const res = await getCurrentLottery()
-      return res.success ? (res.data ?? null) : null
+      const res = await getCurrentLotteries()
+      return res.success ? (res.data?.campaigns ?? []) : []
     },
     enabled,
     staleTime: 30_000,
   })
 
-  if (!enabled || !data) return null
+  if (!enabled || !data || data.length === 0) return null
+
+  // One gift for every open campaign; its badge counts draws left in all.
+  const remaining = data.reduce((sum, item) => sum + item.state.remaining, 0)
 
   const handleRewarded = () => {
     void refetch()
@@ -58,7 +61,7 @@ export function LotteryWalletEntry(props: { onRewarded: () => void }) {
       <div className='pointer-events-none absolute -top-5 left-full z-10 ml-8 hidden @min-[104rem]/content:block'>
         <div className='pointer-events-auto'>
           <LotteryGiftPendant
-            remaining={data.state.remaining}
+            remaining={remaining}
             onOpen={() => setOpen(true)}
           />
         </div>
@@ -66,14 +69,14 @@ export function LotteryWalletEntry(props: { onRewarded: () => void }) {
       <div className='flex justify-end @min-[104rem]/content:hidden'>
         <LotteryGiftPendant
           compact
-          remaining={data.state.remaining}
+          remaining={remaining}
           onOpen={() => setOpen(true)}
         />
       </div>
       <LotteryWheelDialog
         open={open}
         onOpenChange={setOpen}
-        lottery={data}
+        lotteries={data}
         onRewarded={handleRewarded}
       />
     </>

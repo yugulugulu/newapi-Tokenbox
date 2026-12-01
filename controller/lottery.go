@@ -24,67 +24,79 @@ type lotteryPublicCampaign struct {
 	Id                 int                  `json:"id"`
 	Name               string               `json:"name"`
 	Description        string               `json:"description"`
+	Type               string               `json:"type"`
 	StartTime          int64                `json:"start_time"`
 	EndTime            int64                `json:"end_time"`
 	DrawsPerUser       int                  `json:"draws_per_user"`
 	MinRechargeMinor   int64                `json:"min_recharge_minor"`
 	RechargeWindow     string               `json:"recharge_window"`
 	RechargeWindowDays int                  `json:"recharge_window_days"`
+	RechargeFrom       int64                `json:"recharge_from"`
+	RechargeTo         int64                `json:"recharge_to"`
 	ShowProbability    bool                 `json:"show_probability"`
 	Prizes             []lotteryPublicPrize `json:"prizes"`
 }
 
-// GetCurrentLottery returns the open campaign with the caller's eligibility,
-// remaining draws and history, or null when nothing is open.
+type lotteryCurrentItem struct {
+	Campaign lotteryPublicCampaign   `json:"campaign"`
+	State    *model.LotteryUserState `json:"state"`
+	Draws    []*model.LotteryDraw    `json:"draws"`
+}
+
+// GetCurrentLottery returns every open campaign with the caller's
+// eligibility, remaining draws and history. The list is empty when the
+// lottery is switched off or nothing is open.
 func GetCurrentLottery(c *gin.Context) {
+	items := []lotteryCurrentItem{}
 	if !operation_setting.IsLotteryEnabled() {
-		common.ApiSuccess(c, nil)
+		common.ApiSuccess(c, gin.H{"campaigns": items})
 		return
 	}
 	now := time.Now()
-	campaign, err := model.GetOpenLotteryCampaign(now)
+	campaigns, err := model.GetOpenLotteryCampaigns(now)
 	if err != nil {
 		common.ApiError(c, err)
-		return
-	}
-	if campaign == nil {
-		common.ApiSuccess(c, nil)
 		return
 	}
 	userId := c.GetInt("id")
-	state, err := model.GetLotteryUserState(campaign, userId, now)
-	if err != nil {
-		common.ApiError(c, err)
-		return
-	}
-	draws, err := model.GetUserLotteryDraws(campaign.Id, userId)
-	if err != nil {
-		common.ApiError(c, err)
-		return
-	}
-
-	public := lotteryPublicCampaign{
-		Id:                 campaign.Id,
-		Name:               campaign.Name,
-		Description:        campaign.Description,
-		StartTime:          campaign.StartTime,
-		EndTime:            campaign.EndTime,
-		DrawsPerUser:       campaign.DrawsPerUser,
-		MinRechargeMinor:   campaign.MinRechargeMinor,
-		RechargeWindow:     campaign.RechargeWindow,
-		RechargeWindowDays: campaign.RechargeWindowDays,
-		ShowProbability:    campaign.ShowProbability,
-		Prizes:             make([]lotteryPublicPrize, 0, len(campaign.PrizeList)),
-	}
-	for _, prize := range campaign.PrizeList {
-		item := lotteryPublicPrize{Id: prize.Id, Name: prize.Name, Quota: prize.Quota, Color: prize.Color}
-		if campaign.ShowProbability {
-			weight := prize.Weight
-			item.Weight = &weight
+	for _, campaign := range campaigns {
+		state, err := model.GetLotteryUserState(campaign, userId, now)
+		if err != nil {
+			common.ApiError(c, err)
+			return
 		}
-		public.Prizes = append(public.Prizes, item)
+		draws, err := model.GetUserLotteryDraws(campaign.Id, userId)
+		if err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		public := lotteryPublicCampaign{
+			Id:                 campaign.Id,
+			Name:               campaign.Name,
+			Description:        campaign.Description,
+			Type:               campaign.Type,
+			StartTime:          campaign.StartTime,
+			EndTime:            campaign.EndTime,
+			DrawsPerUser:       campaign.DrawsPerUser,
+			MinRechargeMinor:   campaign.MinRechargeMinor,
+			RechargeWindow:     campaign.RechargeWindow,
+			RechargeWindowDays: campaign.RechargeWindowDays,
+			RechargeFrom:       campaign.RechargeFrom,
+			RechargeTo:         campaign.RechargeTo,
+			ShowProbability:    campaign.ShowProbability,
+			Prizes:             make([]lotteryPublicPrize, 0, len(campaign.PrizeList)),
+		}
+		for _, prize := range campaign.PrizeList {
+			item := lotteryPublicPrize{Id: prize.Id, Name: prize.Name, Quota: prize.Quota, Color: prize.Color}
+			if campaign.ShowProbability {
+				weight := prize.Weight
+				item.Weight = &weight
+			}
+			public.Prizes = append(public.Prizes, item)
+		}
+		items = append(items, lotteryCurrentItem{Campaign: public, State: state, Draws: draws})
 	}
-	common.ApiSuccess(c, gin.H{"campaign": public, "state": state, "draws": draws})
+	common.ApiSuccess(c, gin.H{"campaigns": items})
 }
 
 type lotteryDrawRequest struct {
