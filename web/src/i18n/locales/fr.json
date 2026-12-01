@@ -5661,6 +5661,16 @@
     "Users who recharged before the start time never qualify. Recharges from the first order on add up, including subscription purchases. 0 means any first recharge qualifies.": "Les utilisateurs ayant rechargé avant le début ne sont jamais éligibles. Les recharges s'additionnent dès la première commande (abonnements inclus). 0 signifie que toute première recharge est éligible.",
     "You did not recharge {{amount}} in total within {{days}} days of your first recharge, so you no longer qualify for this event.": "Vous n'avez pas rechargé {{amount}} au total dans les {{days}} jours suivant votre première recharge : vous n'êtes plus éligible.",
     "New user gift claimed": "Cadeau de bienvenue reçu",
-    "You have claimed the new user first-recharge gift and won \"{{prize}}\". The reward has been added to your account.": "Vous avez reçu le cadeau de première recharge et gagné « {{prize}} ». La récompense a été ajoutée à votre compte."
+    "You have claimed the new user first-recharge gift and won \"{{prize}}\". The reward has been added to your account.": "Vous avez reçu le cadeau de première recharge et gagné « {{prize}} ». La récompense a été ajoutée à votre compte.",
+    "Copy QQ group number {{number}}": "Copier le numéro du groupe QQ {{number}}",
+    "Draw now": "Tenter ma chance",
+    "Go recharge": "Recharger",
+    "Group number copied": "Numéro du groupe copié",
+    "Join the TokenBox QQ group": "Rejoignez le groupe QQ TokenBox",
+    "Model updates · Deals · Tech support": "Nouveaux modèles · Offres · Support technique",
+    "New user exclusive": "Réservé aux nouveaux",
+    "QQ group": "Groupe QQ",
+    "Sign up to claim": "S'inscrire pour en profiter",
+    "Win up to \"{{prize}}\"": "Jusqu'à « {{prize}} » à gagner"
   }
 }

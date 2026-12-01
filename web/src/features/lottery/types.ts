@@ -146,3 +146,13 @@ export type LotteryCampaignInput = Omit<
   LotteryCampaign,
   'id' | 'created_at' | 'updated_at'
 >
+
+/** Public summary of an open first-recharge campaign for the homepage. */
+export interface LotteryPromo {
+  id: number
+  name: string
+  description: string
+  min_recharge_minor: number
+  recharge_window_days: number
+  top_prize_name: string
+}

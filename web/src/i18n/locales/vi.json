@@ -5661,6 +5661,16 @@
     "Users who recharged before the start time never qualify. Recharges from the first order on add up, including subscription purchases. 0 means any first recharge qualifies.": "Người đã nạp trước thời điểm bắt đầu không được tham gia. Cộng dồn từ lần nạp đầu (gồm gói đăng ký). 0 nghĩa là lần nạp đầu nào cũng được.",
     "You did not recharge {{amount}} in total within {{days}} days of your first recharge, so you no longer qualify for this event.": "Bạn chưa nạp đủ {{amount}} trong {{days}} ngày kể từ lần nạp đầu nên không còn đủ điều kiện.",
     "New user gift claimed": "Đã nhận quà người mới",
-    "You have claimed the new user first-recharge gift and won \"{{prize}}\". The reward has been added to your account.": "Bạn đã nhận quà nạp lần đầu và trúng “{{prize}}”. Phần thưởng đã được cộng vào tài khoản."
+    "You have claimed the new user first-recharge gift and won \"{{prize}}\". The reward has been added to your account.": "Bạn đã nhận quà nạp lần đầu và trúng “{{prize}}”. Phần thưởng đã được cộng vào tài khoản.",
+    "Copy QQ group number {{number}}": "Sao chép số nhóm QQ {{number}}",
+    "Draw now": "Quay ngay",
+    "Go recharge": "Nạp tiền",
+    "Group number copied": "Đã sao chép số nhóm",
+    "Join the TokenBox QQ group": "Tham gia nhóm QQ TokenBox",
+    "Model updates · Deals · Tech support": "Mô hình mới · Ưu đãi · Hỗ trợ kỹ thuật",
+    "New user exclusive": "Dành riêng người mới",
+    "QQ group": "Nhóm QQ",
+    "Sign up to claim": "Đăng ký để nhận",
+    "Win up to \"{{prize}}\"": "Trúng tới “{{prize}}”"
   }
 }

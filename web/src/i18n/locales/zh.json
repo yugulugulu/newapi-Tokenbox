@@ -5661,6 +5661,16 @@
     "Users who recharged before the start time never qualify. Recharges from the first order on add up, including subscription purchases. 0 means any first recharge qualifies.": "活动开始前已充值过的老用户不参与。从首笔充值起累计（含订阅套餐）。门槛填 0 表示任意金额首充都可参与。",
     "You did not recharge {{amount}} in total within {{days}} days of your first recharge, so you no longer qualify for this event.": "您首次充值后 {{days}} 天内累计充值未满 {{amount}}，已不符合首充条件。",
     "New user gift claimed": "新人礼已领取",
-    "You have claimed the new user first-recharge gift and won \"{{prize}}\". The reward has been added to your account.": "您已领取新人首充礼，获得「{{prize}}」，奖励已发放到账户。"
+    "You have claimed the new user first-recharge gift and won \"{{prize}}\". The reward has been added to your account.": "您已领取新人首充礼，获得「{{prize}}」，奖励已发放到账户。",
+    "Copy QQ group number {{number}}": "复制 QQ 群号 {{number}}",
+    "Draw now": "去抽奖",
+    "Go recharge": "去充值",
+    "Group number copied": "群号已复制",
+    "Join the TokenBox QQ group": "加入 TokenBox 交流群",
+    "Model updates · Deals · Tech support": "模型上新 · 优惠活动 · 技术答疑",
+    "New user exclusive": "新人专享",
+    "QQ group": "QQ 群",
+    "Sign up to claim": "注册领取",
+    "Win up to \"{{prize}}\"": "最高可得「{{prize}}」"
   }
 }

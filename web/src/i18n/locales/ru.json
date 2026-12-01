@@ -5661,6 +5661,16 @@
     "Users who recharged before the start time never qualify. Recharges from the first order on add up, including subscription purchases. 0 means any first recharge qualifies.": "Пользователи, пополнявшие счёт до начала, не участвуют. Пополнения суммируются с первого заказа (включая подписки). 0 — подходит любое первое пополнение.",
     "You did not recharge {{amount}} in total within {{days}} days of your first recharge, so you no longer qualify for this event.": "За {{days}} дн. после первого пополнения вы не набрали {{amount}} и больше не можете участвовать.",
     "New user gift claimed": "Подарок новичка получен",
-    "You have claimed the new user first-recharge gift and won \"{{prize}}\". The reward has been added to your account.": "Вы получили подарок за первое пополнение: «{{prize}}». Награда зачислена на ваш счёт."
+    "You have claimed the new user first-recharge gift and won \"{{prize}}\". The reward has been added to your account.": "Вы получили подарок за первое пополнение: «{{prize}}». Награда зачислена на ваш счёт.",
+    "Copy QQ group number {{number}}": "Скопировать номер QQ-группы {{number}}",
+    "Draw now": "Крутить",
+    "Go recharge": "Пополнить",
+    "Group number copied": "Номер группы скопирован",
+    "Join the TokenBox QQ group": "Вступайте в QQ-группу TokenBox",
+    "Model updates · Deals · Tech support": "Новые модели · Акции · Техподдержка",
+    "New user exclusive": "Только для новичков",
+    "QQ group": "QQ-группа",
+    "Sign up to claim": "Зарегистрироваться и получить",
+    "Win up to \"{{prize}}\"": "Приз до «{{prize}}»"
   }
 }

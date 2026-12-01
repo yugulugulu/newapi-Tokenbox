@@ -5661,6 +5661,16 @@
     "Users who recharged before the start time never qualify. Recharges from the first order on add up, including subscription purchases. 0 means any first recharge qualifies.": "Users who recharged before the start time never qualify. Recharges from the first order on add up, including subscription purchases. 0 means any first recharge qualifies.",
     "You did not recharge {{amount}} in total within {{days}} days of your first recharge, so you no longer qualify for this event.": "You did not recharge {{amount}} in total within {{days}} days of your first recharge, so you no longer qualify for this event.",
     "New user gift claimed": "New user gift claimed",
-    "You have claimed the new user first-recharge gift and won \"{{prize}}\". The reward has been added to your account.": "You have claimed the new user first-recharge gift and won \"{{prize}}\". The reward has been added to your account."
+    "You have claimed the new user first-recharge gift and won \"{{prize}}\". The reward has been added to your account.": "You have claimed the new user first-recharge gift and won \"{{prize}}\". The reward has been added to your account.",
+    "Copy QQ group number {{number}}": "Copy QQ group number {{number}}",
+    "Draw now": "Draw now",
+    "Go recharge": "Go recharge",
+    "Group number copied": "Group number copied",
+    "Join the TokenBox QQ group": "Join the TokenBox QQ group",
+    "Model updates · Deals · Tech support": "Model updates · Deals · Tech support",
+    "New user exclusive": "New user exclusive",
+    "QQ group": "QQ group",
+    "Sign up to claim": "Sign up to claim",
+    "Win up to \"{{prize}}\"": "Win up to \"{{prize}}\""
   }
 }

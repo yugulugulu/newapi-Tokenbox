@@ -99,6 +99,54 @@ func GetCurrentLottery(c *gin.Context) {
 	common.ApiSuccess(c, gin.H{"campaigns": items})
 }
 
+// lotteryPromo is what the public homepage may show about an open
+// first-recharge campaign: the rule and the headline prize, never odds or
+// per-user state.
+type lotteryPromo struct {
+	Id                 int    `json:"id"`
+	Name               string `json:"name"`
+	Description        string `json:"description"`
+	MinRechargeMinor   int64  `json:"min_recharge_minor"`
+	RechargeWindowDays int    `json:"recharge_window_days"`
+	TopPrizeName       string `json:"top_prize_name"`
+}
+
+// GetLotteryPromo lists open first-recharge campaigns for visitors who are
+// not signed in, so the homepage can invite them to sign up.
+func GetLotteryPromo(c *gin.Context) {
+	items := []lotteryPromo{}
+	if !operation_setting.IsLotteryEnabled() {
+		common.ApiSuccess(c, gin.H{"campaigns": items})
+		return
+	}
+	campaigns, err := model.GetOpenLotteryCampaigns(time.Now())
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	for _, campaign := range campaigns {
+		if campaign.Type != model.LotteryTypeFirstRecharge {
+			continue
+		}
+		top := ""
+		topQuota := 0
+		for _, prize := range campaign.PrizeList {
+			if prize.Weight > 0 && prize.Quota > topQuota {
+				top, topQuota = prize.Name, prize.Quota
+			}
+		}
+		items = append(items, lotteryPromo{
+			Id:                 campaign.Id,
+			Name:               campaign.Name,
+			Description:        campaign.Description,
+			MinRechargeMinor:   campaign.MinRechargeMinor,
+			RechargeWindowDays: campaign.RechargeWindowDays,
+			TopPrizeName:       top,
+		})
+	}
+	common.ApiSuccess(c, gin.H{"campaigns": items})
+}
+
 type lotteryDrawRequest struct {
 	CampaignId int `json:"campaign_id"`
 }
