@@ -311,9 +311,43 @@ func (c *ClaudeRequest) GetTokenCountMeta() *types.TokenCountMeta {
 					texts = append(texts, string(b))
 				}
 			case "tool_result":
-				if media.Content != nil {
+				// Count tool output as the text the model reads; JSON-encoding it
+				// would escape newlines and quotes and count image base64 as text.
+				if media.Content == nil {
+					break
+				}
+				if media.IsStringContent() {
+					texts = append(texts, media.GetStringContent())
+					break
+				}
+				items, ok := media.Content.([]any)
+				if !ok {
 					b, _ := kitutil.Marshal(media.Content)
 					texts = append(texts, string(b))
+					break
+				}
+				// Decode block by block: one block whose shape differs from
+				// ClaudeMediaMessage (e.g. search_result's string source) must not
+				// drop the rest of the tool output from the estimate.
+				for _, item := range items {
+					part, err := kitutil.Any2Type[ClaudeMediaMessage](item)
+					if err != nil {
+						b, _ := kitutil.Marshal(item)
+						texts = append(texts, string(b))
+						continue
+					}
+					if source := part.ToFileSource(); source != nil {
+						fileType := types.FileTypeFile
+						if part.Type == "image" {
+							fileType = types.FileTypeImage
+						}
+						fileMeta = append(fileMeta, &types.FileMeta{FileType: fileType, Source: source})
+					} else if part.Type == "text" {
+						texts = append(texts, part.GetText())
+					} else {
+						b, _ := kitutil.Marshal(part)
+						texts = append(texts, string(b))
+					}
 				}
 			}
 		}
