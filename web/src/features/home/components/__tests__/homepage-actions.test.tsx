@@ -107,16 +107,53 @@ await i18next.use(initReactI18next).init({
             },
             onboarding: {
               title: 'Newcomer unboxing route',
-              description: 'Make your first request in three steps.',
+              description: 'Complete your first request in four steps.',
               createKey: 'Create an API KEY~',
               benefit: 'New user credit',
-              benefitDescription: 'Join the community and claim $5.',
-              step1Title: 'Create account',
-              step1Description: 'Done in seconds',
-              step2Title: 'Copy API Key',
-              step2Description: 'Secure one-click copy',
-              step3Title: 'Send first request',
-              step3Description: 'Receive 200 OK',
+              bannerTitle:
+                'Sign up for test credits and connect your core Agents',
+              benefitDescription: 'Import via CC Switch in one click.',
+              step1Title: 'Sign up',
+              step1Description: 'Join the community and claim $5.',
+              step2Title: 'Install CC Switch',
+              step2Description: 'Download the open-source desktop client.',
+              step2Action: 'View installation guide below',
+              step3Title: 'Create API Key',
+              step3Description: 'Open API Keys to create a key.',
+              step4Title: 'One-click import to CC Switch',
+              step4Description: 'Click the CC Switch icon button in API Keys.',
+            },
+            ccswitch: {
+              badge: 'Free & Open Source · MIT License · Windows & macOS',
+              title: 'CC Switch Client Installation Guide',
+              description: 'Download from the official page.',
+              downloadCta: 'Download CC Switch from Official Page',
+              winTitle: 'Windows Installation',
+              winStep1: '1. Download the .msi or .exe installer.',
+              winStep2: '2. Click More info -> Run anyway on SmartScreen.',
+              winRequirement: 'Supported OS: Windows 10 / 11 (x64)',
+              macTitle: 'macOS Installation',
+              macStep1: '1. Download the .dmg or use Homebrew.',
+              macStep2: '2. Click Open Anyway in Privacy & Security.',
+              importTitle: 'One-Click Import After Install',
+              importDescription: 'Click CC Switch icon button in API Keys.',
+              importApps: 'Supports Claude Code · Codex · Gemini CLI',
+              goToKeys: 'Go to API Keys',
+            },
+            community: {
+              title: 'Join the TokenBox community',
+              description: 'Share AI experiences.',
+              feedbackTitle: 'Community Feedback',
+              feedback1: 'Feedback 1',
+              feedback2: 'Feedback 2',
+              feedback3: 'Feedback 3',
+              feedback1Author: 'Developer',
+              feedback2Author: 'Product Manager',
+              feedback3Author: 'Designer',
+              step1: 'Join the community',
+              step2: 'Contact customer service',
+              step3: 'Redeem credits',
+              redeem: 'Redeem Credits',
             },
           },
         },
@@ -125,6 +162,9 @@ await i18next.use(initReactI18next).init({
   },
 })
 
+const { TokenBoxCCSwitchTutorial, CC_SWITCH_GUIDE_ID } =
+  await import('../sections/tokenbox-ccswitch-tutorial')
+const { TokenBoxCommunity } = await import('../sections/tokenbox-community')
 const { TokenBoxHero } = await import('../sections/tokenbox-hero')
 const { TokenBoxOnboarding } = await import('../sections/tokenbox-onboarding')
 const reactTestGlobals = globalThis as typeof globalThis & {
@@ -169,9 +209,14 @@ async function unmountHero(rendered: Awaited<ReturnType<typeof renderHero>>) {
   rendered.container.remove()
 }
 
-async function renderOnboarding() {
+async function renderOnboardingWithTutorial() {
   const rootRoute = createRootRoute({
-    component: TokenBoxOnboarding,
+    component: () => (
+      <>
+        <TokenBoxOnboarding />
+        <TokenBoxCCSwitchTutorial />
+      </>
+    ),
   })
   const keysRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -250,14 +295,80 @@ describe('TokenBox homepage actions', () => {
     await unmountHero(rendered)
   })
 
-  test('links the onboarding action to API key creation', async () => {
-    const rendered = await renderOnboarding()
+  test('links the onboarding action to API key creation, displays four steps with base URL, and scrolls to CC Switch guide on step 2 click', async () => {
+    const rendered = await renderOnboardingWithTutorial()
 
     assert.equal(
       findLink(rendered.container, 'Create an API KEY~').getAttribute('href'),
       '/keys'
     )
+    assert.equal(
+      rendered.container.textContent?.includes('https://tokenbox.you/v1'),
+      true
+    )
+    assert.equal(rendered.container.querySelectorAll('ol > li').length, 4)
+
+    const guideSection = rendered.container.querySelector<HTMLElement>(
+      `#${CC_SWITCH_GUIDE_ID}`
+    )
+    assert.ok(guideSection)
+    let scrolledWith: ScrollIntoViewOptions | undefined
+    guideSection.scrollIntoView = (
+      options?: boolean | ScrollIntoViewOptions
+    ) => {
+      if (typeof options === 'object') scrolledWith = options
+    }
+
+    const step2Link = findLink(rendered.container, 'Install CC Switch')
+    assert.equal(step2Link.getAttribute('href'), `#${CC_SWITCH_GUIDE_ID}`)
+    await act(async () => {
+      step2Link.click()
+    })
+    assert.deepEqual(scrolledWith, { behavior: 'smooth', block: 'start' })
+
+    const downloadLink = findLink(
+      rendered.container,
+      'Download CC Switch from Official Page'
+    )
+    assert.equal(
+      downloadLink.getAttribute('href'),
+      'https://ccswitch.io/zh/download'
+    )
+    assert.equal(downloadLink.getAttribute('target'), '_blank')
+    assert.equal(
+      rendered.container.textContent?.includes('brew install --cask cc-switch'),
+      true
+    )
+    assert.equal(
+      findLink(rendered.container, 'Go to API Keys').getAttribute('href'),
+      '/keys'
+    )
 
     await unmountHero(rendered)
+  })
+
+  test('renders community QR card without the redeem credits button', async () => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+
+    await act(async () => {
+      root.render(<TokenBoxCommunity />)
+    })
+
+    assert.ok(
+      container.querySelector('img[src="/images/tokenbox-qq-group-v2.png"]')
+    )
+    const callout = container.querySelector<HTMLElement>(
+      '[data-community-steps-callout]'
+    )
+    assert.ok(callout)
+    assert.equal(callout.classList.contains('mx-auto'), true)
+    assert.equal(callout.classList.contains('ml-auto'), false)
+    assert.equal(container.querySelector('a[href="/wallet"]'), null)
+    assert.equal(container.textContent?.includes('Redeem Credits'), false)
+
+    await act(async () => root.unmount())
+    container.remove()
   })
 })
