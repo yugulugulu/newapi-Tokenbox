@@ -16,13 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ArrowUpRight, MessageCircleMore, User } from 'lucide-react'
+import { MessageCircleMore, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Link } from '@tanstack/react-router'
-
 import { AnimateInView } from '@/components/animate-in-view'
-import { Button } from '@/components/ui/button'
 
 import { TokenBoxMascot } from '../tokenbox-mascot'
 
@@ -120,9 +117,12 @@ export function TokenBoxCommunity() {
             </div>
           </div>
 
-          <div className='bg-background border-border dark:bg-muted/60 relative flex min-h-[460px] flex-col items-center justify-end rounded-2xl border px-5 py-7 shadow-sm'>
-            <div className='absolute top-5 right-4 z-10 w-[calc(100%-32px)]'>
-              <div className='border-primary/20 bg-primary/10 text-foreground relative ml-auto max-w-[230px] rounded-2xl rounded-br-md border px-4 py-3 text-xs leading-6 font-semibold shadow-sm'>
+          <div className='bg-background border-border dark:bg-muted/60 relative flex min-h-[420px] flex-col items-center justify-center gap-7 rounded-2xl border px-5 py-7 shadow-sm'>
+            <div
+              data-community-steps-callout
+              className='relative z-10 mx-auto w-full max-w-[236px]'
+            >
+              <div className='border-primary/20 bg-primary/10 text-foreground relative rounded-2xl border py-3 pr-8 pl-4 text-xs leading-6 font-semibold shadow-sm'>
                 <div className='space-y-1.5'>
                   {WALLET_REDEMPTION_STEPS.map((item) => (
                     <div key={item.step} className='flex items-start gap-1.5'>
@@ -133,11 +133,11 @@ export function TokenBoxCommunity() {
                     </div>
                   ))}
                 </div>
-                <span className='border-primary/20 absolute -right-2 bottom-[-8px] size-4 rotate-45 border-r border-b bg-[color-mix(in_oklab,var(--primary)_10%,transparent)]' />
+                <span className='border-primary/20 absolute -bottom-2 left-1/2 size-3.5 -translate-x-1/2 rotate-45 border-r border-b bg-[color-mix(in_oklab,var(--primary)_10%,transparent)]' />
               </div>
-            </div>
-            <div className='pointer-events-none absolute top-[-12px] right-[-6px] w-[90px] rotate-6'>
-              <TokenBoxMascot />
+              <div className='pointer-events-none absolute -top-7 -right-4 z-20 w-[82px] rotate-6'>
+                <TokenBoxMascot />
+              </div>
             </div>
             <img
               src='/images/tokenbox-qq-group-v2.png'
@@ -146,13 +146,6 @@ export function TokenBoxCommunity() {
               height={598}
               className='h-auto w-[160px] rounded-xl shadow-lg ring-1 ring-black/10'
             />
-            <Button
-              className='mt-4 h-11 w-full rounded-xl'
-              render={<Link to='/wallet' />}
-            >
-              {t('home.tokenbox.community.redeem')}
-              <ArrowUpRight className='size-4' aria-hidden='true' />
-            </Button>
           </div>
         </div>
       </AnimateInView>

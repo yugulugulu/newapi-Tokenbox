@@ -26,7 +26,9 @@ import { Button } from '@/components/ui/button'
 import { ComboboxInput } from '@/components/ui/combobox-input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { getUserModels } from '@/lib/api'
+
+import { getApiKeyModels } from '../../api'
+import type { ApiKey } from '../../types'
 
 const APP_CONFIGS = {
   claude: {
@@ -92,6 +94,7 @@ interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   tokenKey: string
+  apiKey: ApiKey | null
 }
 
 export function CCSwitchDialog(props: Props) {
@@ -99,12 +102,23 @@ export function CCSwitchDialog(props: Props) {
   const [app, setApp] = useState<AppType>('claude')
   const [name, setName] = useState<string>(APP_CONFIGS.claude.defaultName)
   const [models, setModels] = useState<Record<string, string>>({})
+  const tokenId = props.apiKey?.id
 
   const { data: modelsData } = useQuery({
-    queryKey: ['user-models-ccswitch'],
-    queryFn: getUserModels,
-    enabled: props.open,
-    staleTime: 5 * 60 * 1000,
+    queryKey: [
+      'token-models-ccswitch',
+      tokenId,
+      props.apiKey?.group,
+      props.apiKey?.auto_groups,
+      props.apiKey?.model_limits_enabled,
+      props.apiKey?.model_limits,
+    ],
+    queryFn: () =>
+      tokenId === undefined
+        ? Promise.resolve({ success: true, data: [] })
+        : getApiKeyModels(tokenId),
+    enabled: props.open && tokenId !== undefined,
+    staleTime: 0,
   })
 
   const modelOptions = useMemo(() => {
@@ -121,7 +135,7 @@ export function CCSwitchDialog(props: Props) {
 
       setName(APP_CONFIGS.claude.defaultName)
     }
-  }, [props.open])
+  }, [props.open, tokenId])
 
   const currentConfig = APP_CONFIGS[app]
 

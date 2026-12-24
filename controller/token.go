@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/gin-gonic/gin"
 )
@@ -160,6 +161,71 @@ func GetToken(c *gin.Context) {
 		return
 	}
 	common.ApiSuccess(c, buildMaskedTokenResponse(token))
+}
+
+func GetTokenModels(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	userId := c.GetInt("id")
+	token, err := model.GetTokenByIds(id, userId)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	userGroup, err := getTokenRequestUserGroup(c)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+
+	usableGroups := service.GetUserUsableGroups(userGroup)
+	effectiveGroup := strings.TrimSpace(token.Group)
+	if effectiveGroup == "" {
+		effectiveGroup = userGroup
+	}
+
+	var groupsToQuery []string
+	switch effectiveGroup {
+	case "auto":
+		if _, ok := usableGroups["auto"]; ok {
+			if token.AutoGroups != "" {
+				autoGroups, parseErr := token.GetAutoGroups()
+				if parseErr != nil {
+					common.SysError(fmt.Sprintf("failed to parse auto groups for token %d: %v", token.Id, parseErr))
+					groupsToQuery = []string{}
+				} else {
+					groupsToQuery = service.FilterUserTokenAutoGroups(userGroup, autoGroups)
+				}
+			} else {
+				groupsToQuery = service.GetUserAutoGroup(userGroup)
+			}
+		}
+	case "":
+		groupsToQuery = []string{}
+	default:
+		if service.IsUserSelectableGroup(userGroup, effectiveGroup) {
+			groupsToQuery = []string{effectiveGroup}
+		}
+	}
+
+	models := service.GetGroupsEnabledModels(groupsToQuery)
+	if token.ModelLimitsEnabled {
+		limitMap := token.GetModelLimitsMap()
+		filtered := make([]string, 0, len(models))
+		for _, modelName := range models {
+			if limitMap[modelName] || limitMap[ratio_setting.FormatMatchingModelName(modelName)] {
+				filtered = append(filtered, modelName)
+			}
+		}
+		models = filtered
+	}
+	if models == nil {
+		models = []string{}
+	}
+	common.ApiSuccess(c, models)
 }
 
 func GetTokenAutoGroups(c *gin.Context) {
